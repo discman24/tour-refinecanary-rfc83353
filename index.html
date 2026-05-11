@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RefineCanary — Interactive Product Tour</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cyan: #00e5cc;
+  --cyan-dim: #00b8a3;
+  --cyan-glow: rgba(0, 229, 204, 0.15);
+  --bg: #0a0e17;
+  --bg2: #111827;
+  --bg3: #1a2236;
+  --text: #e8ecf4;
+  --text-dim: #8892a8;
+  --danger: #ff4d6a;
+  --radius: 12px;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.step {
+  display: none;
+  min-height: 100vh;
+  padding: 2rem;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  align-items: center;
+  justify-content: center;
+}
+
+.step.active {
+  display: flex !important;
+  flex-direction: column;
+  opacity: 1;
+}
+
+/* Step indicator */
+#indicator {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  background: rgba(10, 14, 23, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0, 229, 204, 0.1);
+}
+
+#indicator.visible {
+  display: flex;
+}
+
+#indicator .logo {
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: -0.02em;
+  color: var(--cyan);
+}
+
+#progressContainer {
+  flex: 1;
+  max-width: 200px;
+  height: 4px;
+  background: var(--bg3);
+  border-radius: 2px;
+  margin: 0 1.5rem;
+  overflow: hidden;
+}
+
+#progressBar {
+  height: 100%;
+  background: var(--cyan);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+
+#stepLabel {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-weight: 500;
+  min-width: 3rem;
+  text-align: right;
+}
+
+/* Navigation */
+#navControls {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: none;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+#navControls.visible {
+  display: flex;
+}
+
+.nav-btn {
+  padding: 0.7rem 1.5rem;
+  border: 1px solid rgba(0, 229, 204, 0.3);
+  background: var(--bg2);
+  color: var(--text);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: var(--cyan);
+  color: var(--bg);
+  border-color: var(--cyan);
+}
+
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Hero */
+.hero-content {
+  text-align: center;
+  max-width: 640px;
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  background: var(--cyan-glow);
+  border: 1px solid rgba(0, 229, 204, 0.2);
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cyan);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.2rem, 6vw, 3.8rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 1.25rem;
+}
+
+.hero-content h1 .accent {
+  color: var(--cyan);
+}
+
+.hero-content p {
+  font-size: 1.15rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 2.5rem;
+}
+
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 2rem;
+  background: var(--cyan);
+  color: var(--bg);
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cta-primary:hover {
+  background: var(--cyan-dim);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 30px rgba(0, 229, 204, 0.25);
+}
+
+.cta-primary .arrow {
+  transition: transform 0.2s;
+}
+
+.cta-primary:hover .arrow {
+  transform: translateX(3px);
+}
+
+/* Step layout */
+.step-inner {
+  max-width: 600px;
+  width: 100%;
+  text-align: center;
+  margin-top: 3rem;
+}
+
+.step-badge {
+  display: inline-block;
+  width: 2.2rem;
+  height: 2.2rem;
+  line-height: 2.2rem;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: var(--bg);
+  font-weight: 800;
+  font-size: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.step-inner h2 {
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.75rem;
+}
+
+.step-inner .step-desc {
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 2rem;
+  font-size: 1rem;
+}
+
+/* Widget area */
+.widget-area {
+  background: var(--bg2);
+  border: 1px solid rgba(0, 229, 204, 0.1);
+  border-radius: var(--radius);
+  padding: 2rem;
+  margin-top: 0.5rem;
+}
+
+/* Click counter widget */
+.counter-display {
+  font-size: 5rem;
+  font-weight: 800;
+  color: var(--cyan);
+  line-height: 1;
+  margin-bottom: 1rem;
+  transition: transform 0.15s;
+  user-select: none;
+}
+
+.counter-display.pop {
+  transform: scale(1.15);
+}
+
+.counter-label {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.counter-btn {
+  padding: 0.85rem 2.5rem;
+  background: var(--cyan);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin: 0.3rem;
+}
+
+.counter-btn:hover {
+  box-shadow: 0 4px 20px rgba(0, 229, 204, 0.3);
+  transform: translateY(-1px);
+}
+
+.counter-btn.secondary {
+  background: var(--bg3);
+  color: var(--text);
+  border: 1px solid rgba(0, 229, 204, 0.2);
+}
+
+.counter-btn.secondary:hover {
+  background: var(--bg);
+  box-shadow: none;
+}
+
+/* Milestone bar */
+.milestone-bar {
+  margin-top: 1.5rem;
+  text-align: left;
+}
+
+.milestone-bar label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-bottom: 0.4rem;
+}
+
+.milestone-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.milestone-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), #6366f1);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+/* Insight cards */
+.insight-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.insight-card {
+  background: var(--bg);
+  border: 1px solid rgba(0, 229, 204, 0.08);
+  border-radius: 8px;
+  padding: 1.25rem;
+  text-align: left;
+  transition: border-color 0.2s;
+}
+
+.insight-card:hover {
+  border-color: var(--cyan);
+}
+
+.insight-card .ic-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin-bottom: 0.4rem;
+}
+
+.insight-card .ic-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.insight-card .ic-sub {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-top: 0.2rem;
+}
+
+/* Booking form */
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.booking-form input {
+  padding: 0.85rem 1rem;
+  background: var(--bg);
+  border: 1px solid rgba(0, 229, 204, 0.15);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.booking-form input:focus {
+  border-color: var(--cyan);
+}
+
+.booking-form input::placeholder {
+  color: var(--text-dim);
+}
+
+/* Keyboard hint */
+.kb-hint {
+  position: fixed;
+  bottom: 5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  opacity: 0.5;
+}
+
+@media (max-width: 600px) {
+  .step { padding: 1.25rem; }
+  .widget-area { padding: 1.25rem; }
+  .insight-grid { grid-template-columns: 1fr; }
+  #indicator { padding: 0.75rem 1rem; }
+  #navControls { bottom: 1.25rem; }
+  .counter-display { font-size: 3.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Step Indicator -->
+<div id="indicator">
+  <div class="logo">⬡ refinecanary</div>
+  <div id="progressContainer"><div id="progressBar"></div></div>
+  <div id="stepLabel">1 / 4</div>
+</div>
+
+<!-- Navigation -->
+<div id="navControls">
+  <button class="nav-btn" id="btnBack" onclick="prevStep()" aria-label="Previous step">← Back</button>
+  <button class="nav-btn" id="btnNext" onclick="nextStep()" aria-label="Next step">Next →</button>
+</div>
+
+<div class="kb-hint" id="kbHint">Use ← → arrow keys to navigate</div>
+
+<!-- STEP 0: Hero -->
+<section class="step active" id="step0" aria-live="polite">
+  <div class="hero-content">
+    <div class="hero-badge">Product Tour · 2 min</div>
+    <h1>Ship with <span class="accent">confidence.</span><br>Iterate with clarity.</h1>
+    <p>RefineCanary is the tiny, powerful iterate-and-test loop that helps you validate product changes before they reach everyone. See how it works in 3 quick steps.</p>
+    <button class="cta-primary" onclick="nextStep()">
+      Start tour <span class="arrow">→</span>
+    </button>
+  </div>
+</section>
+
+<!-- STEP 1: Click Counter Widget -->
+<section class="step" id="step1" aria-live="polite">
+  <div class="step-inner">
+    <div class="step-badge">1</div>
+    <h2>Capture every signal</h2>
+    <p class="step-desc">RefineCanary tracks micro-interactions in real time. Click the button below to simulate user engagement — watch the counter, milestone bar, and insight cards react instantly.</p>
+    <div class="widget-area">
+      <div class="counter-display" id="counterValue">0</div>
+      <div class="counter-label">interactions captured</div>
+      <div>
+        <button class="counter-btn" onclick="incrementCounter()">🖱 Click to interact</button>
+        <button class="counter-btn secondary" onclick="resetCounter()">Reset</button>
+      </div>
+      <div class="milestone-bar">
+        <label>Milestone: <span id="milestoneText">0 / 20 clicks</span></label>
+        <div class="milestone-track"><div class="milestone-fill" id="milestoneFill"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 2: Live Insights -->
+<section class="step" id="step2" aria-live="polite">
+  <div class="step-inner">
+    <div class="step-badge">2</div>
+    <h2>Insights, instantly</h2>
+    <p class="step-desc">Your click data from Step 1 is already analyzed. RefineCanary transforms raw signals into actionable metrics you can act on — no data team required. The cards below reflect your real interactions.</p>
+    <div class="widget-area">
+      <div class="insight-grid">
+        <div class="insight-card">
+          <div class="ic-label">Total Clicks</div>
+          <div class="ic-value" id="insightClicks">0</div>
+          <div class="ic-sub">from this session</div>
+        </div>
+        <div class="insight-card">
+          <div class="ic-label">Engagement Rate</div>
+          <div class="ic-value" id="insightRate">0%</div>
+          <div class="ic-sub">vs. baseline</div>
+        </div>
+        <div class="insight-card">
+          <div class="ic-label">Canary Score</div>
+          <div class="ic-value" id="insightScore">—</div>
+          <div class="ic-sub">confidence level</div>
+        </div>
+        <div class="insight-card">
+          <div class="ic-label">Verdict</div>
+          <div class="ic-value" id="insightVerdict" style="font-size:1.1rem;">Waiting…</div>
+          <div class="ic-sub">ship or iterate?</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 3: Iterate Toggle -->
+<section class="step" id="step3" aria-live="polite">
+  <div class="step-inner">
+    <div class="step-badge">3</div>
+    <h2>Decide & iterate</h2>
+    <p class="step-desc">Based on your canary score, decide what happens next. Toggle the switches below to simulate rolling out, rolling back, or running another test iteration — all in one click.</p>
+    <div class="widget-area">
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+        <div class="toggle-row" style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;background:var(--bg);border-radius:8px;border:1px solid rgba(0,229,204,0.08);">
+          <div>
+            <div style="font-weight:600;font-size:0.9rem;">🚀 Ship to 100%</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);">Roll out change to all users</div>
+          </div>
+          <button class="toggle-btn" id="toggleShip" onclick="toggleAction('ship')" style="width:52px;height:28px;border-radius:14px;border:none;background:var(--bg3);cursor:pointer;position:relative;transition:background 0.2s;">
+            <span style="display:block;width:22px;height:22px;border-radius:50%;background:var(--text-dim);position:absolute;top:3px;left:3px;transition:all 0.2s;" id="toggleShipDot"></span>
+          </button>
+        </div>
+        <div class="toggle-row" style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;background:var(--bg);border-radius:8px;border:1px solid rgba(0,229,204,0.08);">
+          <div>
+            <div style="font-weight:600;font-size:0.9rem;">🔄 Run another iteration</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);">Test a variant with a new cohort</div>
+          </div>
+          <button class="toggle-btn" id="toggleIterate" onclick="toggleAction('iterate')" style="width:52px;height:28px;border-radius:14px;border:none;background:var(--bg3);cursor:pointer;position:relative;transition:background 0.2s;">
+            <span style="display:block;width:22px;height:22px;border-radius:50%;background:var(--text-dim);position:absolute;top:3px;left:3px;transition:all 0.2s;" id="toggleIterateDot"></span>
+          </button>
+        </div>
+        <div class="toggle-row" style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;background:var(--bg);border-radius:8px;border:1px solid rgba(0,229,204,0.08);">
+          <div>
+            <div style="font-weight:600;font-size:0.9rem;">⏪ Roll back</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);">Revert to the previous version</div>
+          </div>
+          <button class="toggle-btn" id="toggleRollback" onclick="toggleAction('rollback')" style="width:52px;height:28px;border-radius:14px;border:none;background:var(--bg3);cursor:pointer;position:relative;transition:background 0.2s;">
+            <span style="display:block;width:22px;height:22px;border-radius:50%;background:var(--text-dim);position:absolute;top:3px;left:3px;transition:all 0.2s;" id="toggleRollbackDot"></span>
+          </button>
+        </div>
+      </div>
+      <div id="actionResult" style="margin-top:1.25rem;padding:1rem;border-radius:8px;background:var(--cyan-glow);border:1px solid rgba(0,229,204,0.2);display:none;font-size:0.9rem;font-weight:600;color:var(--cyan);text-align:center;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 4: CTA / Booking -->
+<section class="step" id="step4" aria-live="polite">
+  <div class="step-inner">
+    <div class="step-badge" style="background:linear-gradient(135deg,var(--cyan),#6366f1);">✓</div>
+    <h2>Ready to refine your flow?</h2>
+    <p class="step-desc">You just experienced the RefineCanary loop: capture → analyze → decide. Imagine running this on every feature release. Book a 15-minute demo and we'll show you how to set it up for your team.</p>
+    <div class="widget-area">
+      <form class="booking-form" onsubmit="handleBooking(event)">
+        <input type="text" id="bookName" placeholder="Your name" required>
+        <input type="email" id="bookEmail" placeholder="Work email" required>
+        <input type="text" id="bookCompany" placeholder="Company name" required>
+        <button type="submit" class="cta-primary" style="justify-content:center;width:100%;">Book a 15-min demo →</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+let currentStep = 0;
+const totalSteps = 5; // 0-4
+let clickCount = 0;
+let activeToggles = { ship: false, iterate: false, rollback: false };
+
+function showStep(n) {
+  if (n < 0 || n >= totalSteps) return;
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  currentStep = n;
+  updateIndicator();
+  
+  // Update insights when entering step 2
+  if (n === 2) updateInsights();
+}
+
+function nextStep() {
+  if (currentStep < totalSteps - 1) showStep(currentStep + 1);
+}
+
+function prevStep() {
+  if (currentStep > 0) showStep(currentStep - 1);
+}
+
+function updateIndicator() {
+  const indicator = document.getElementById('indicator');
+  const navControls = document.getElementById('navControls');
+  const kbHint = document.getElementById('kbHint');
+  const progressBar = document.getElementById('progressBar');
+  const stepLabel = document.getElementById('stepLabel');
+  const btnBack = document.getElementById('btnBack');
+  const btnNext = document.getElementById('btnNext');
+
+  if (currentStep === 0) {
+    if (indicator) indicator.classList.remove('visible');
+    if (navControls) navControls.classList.remove('visible');
+    if (kbHint) kbHint.style.display = 'none';
+  } else {
+    if (indicator) indicator.classList.add('visible');
+    if (navControls) navControls.classList.add('visible');
+    if (kbHint) kbHint.style.display = 'block';
+  }
+
+  if (progressBar) {
+    const progress = (currentStep / (totalSteps - 1)) * 100;
+    progressBar.style.width = progress + '%';
+  }
+
+  if (stepLabel) {
+    stepLabel.textContent = currentStep + ' / ' + (totalSteps - 1);
+  }
+
+  if (btnBack) btnBack.disabled = currentStep <= 0;
+  if (btnNext) {
+    btnNext.disabled = currentStep >= totalSteps - 1;
+    btnNext.textContent = currentStep >= totalSteps - 2 ? 'Finish →' : 'Next →';
+  }
+}
+
+// Click counter
+function incrementCounter() {
+  clickCount++;
+  const el = document.getElementById('counterValue');
+  if (el) {
+    el.textContent = clickCount;
+    el.classList.add('pop');
+    setTimeout(() => el.classList.remove('pop'), 150);
+  }
+  
+  const milestone = 20;
+  const pct = Math.min((clickCount / milestone) * 100, 100);
+  const fill = document.getElementById('milestoneFill');
+  if (fill) fill.style.width = pct + '%';
+  const txt = document.getElementById('milestoneText');
+  if (txt) txt.textContent = Math.min(clickCount, milestone) + ' / ' + milestone + ' clicks' + (clickCount >= milestone ? ' ✓' : '');
+}
+
+function resetCounter() {
+  clickCount = 0;
+  const el = document.getElementById('counterValue');
+  if (el) el.textContent = '0';
+  const fill = document.getElementById('milestoneFill');
+  if (fill) fill.style.width = '0%';
+  const txt = document.getElementById('milestoneText');
+  if (txt) txt.textContent = '0 / 20 clicks';
+}
+
+// Insights
+function updateInsights() {
+  const ic = document.getElementById('insightClicks');
+  if (ic) ic.textContent = clickCount;
+
+  const ir = document.getElementById('insightRate');
+  const rate = clickCount === 0 ? 0 : Math.min(Math.round((clickCount / 20) * 100), 100);
+  if (ir) ir.textContent = rate + '%';
+
+  const is = document.getElementById('insightScore');
+  let score, verdict;
+  if (clickCount === 0) {
+    score = '—';
+    verdict = 'No data yet';
+  } else if (clickCount < 5) {
+    score = 'C';
+    verdict = '⚠️ Need more data';
+  } else if (clickCount < 12) {
+    score = 'B+';
+    verdict = '🔄 Iterate once more';
+  } else if (clickCount < 20) {
+    score = 'A-';
+    verdict = '🟡 Looking good';
+  } else {
+    score = 'A+';
+    verdict = '🚀 Ship it!';
+  }
+  if (is) is.textContent = score;
+  const iv = document.getElementById('insightVerdict');
+  if (iv) iv.textContent = verdict;
+}
+
+// Toggle actions
+function toggleAction(action) {
+  // Reset all toggles
+  ['ship', 'iterate', 'rollback'].forEach(a => {
+    activeToggles[a] = false;
+    const btn = document.getElementById('toggle' + capitalize(a));
+    const dot = document.getElementById('toggle' + capitalize(a) + 'Dot');
+    if (btn) btn.style.background = 'var(--bg3)';
+    if (dot) { dot.style.left = '3px'; dot.style.background = 'var(--text-dim)'; }
+  });
+
+  // Activate selected
+  activeToggles[action] = true;
+  const btn = document.getElementById('toggle' + capitalize(action));
+  const dot = document.getElementById('toggle' + capitalize(action) + 'Dot');
+  if (btn) btn.style.background = 'var(--cyan)';
+  if (dot) { dot.style.left = '27px'; dot.style.background = '#fff'; }
+
+  const result = document.getElementById('actionResult');
+  if (result) {
+    result.style.display = 'block';
+    const messages = {
+      ship: '🚀 Change shipped to 100% of users. Canary passed!',
+      iterate: '🔄 New iteration queued. Cohort B will see variant #2.',
+      rollback: '⏪ Rolled back to v1.4.2. Zero downtime.'
+    };
+    result.textContent = messages[action];
+    if (action === 'rollback') {
+      result.style.borderColor = 'rgba(255,77,106,0.3)';
+      result.style.background = 'rgba(255,77,106,0.1)';
+      result.style.color = 'var(--danger)';
+    } else {
+      result.style.borderColor = 'rgba(0,229,204,0.2)';
+      result.style.background = 'var(--cyan-glow)';
+      result.style.color = 'var(--cyan)';
+    }
+  }
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// Booking
+function handleBooking(e) {
+  e.preventDefault();
+  const name = document.getElementById('bookName').value;
+  const email = document.getElementById('bookEmail').value;
+  const company = document.getElementById('bookCompany').value;
+  const futureDate = new Date();
+  futureDate.setDate(futureDate.getDate() + 3);
+  const dateStr = futureDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  alert('🎉 Booked!\n\n' + name + ' from ' + company + ', your 15-minute demo is confirmed for ' + dateStr + '.\n\nWe\'ll send details to ' + email + '.');
+}
+
+// Keyboard nav
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextStep(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevStep(); }
+});
+
+// Init
+updateIndicator();
+</script>
+</body>
+</html>
