@@ -1,4 +1,4 @@
-<!-- Fix: Move progress indicator from fixed top position to fixed bottom position, and move nav controls above it -->
+<!-- Fix: Progress bar was at bottom but still had visibility issues. Redesigned bottom bar to be more compact and reliable, similar to keifer-demo-tour style with a clean progress indicator that doesn't block content. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,7 +33,7 @@ body {
 .step {
   display: none;
   min-height: 100vh;
-  padding: 2rem 2rem 7rem;
+  padding: 2rem 2rem 6.5rem;
   opacity: 0;
   transition: opacity 0.4s ease;
   align-items: center;
@@ -46,8 +46,8 @@ body {
   opacity: 1;
 }
 
-/* Step indicator — now at bottom */
-#indicator {
+/* Bottom dock — progress + nav */
+#bottomDock {
   position: fixed;
   bottom: 0;
   left: 0;
@@ -55,79 +55,107 @@ body {
   z-index: 100;
   display: none;
   flex-direction: column;
-  background: rgba(10, 14, 23, 0.95);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(0, 229, 204, 0.1);
+  align-items: stretch;
 }
 
-#indicator.visible {
+#bottomDock.visible {
   display: flex;
 }
 
-#indicatorBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.6rem 2rem;
-}
-
-#indicator .logo {
-  font-weight: 800;
-  font-size: 0.9rem;
-  letter-spacing: -0.02em;
-  color: var(--cyan);
-}
-
-#progressContainer {
-  flex: 1;
-  max-width: 200px;
-  height: 4px;
+/* Progress bar — thin line at very bottom */
+#progressTrack {
+  width: 100%;
+  height: 3px;
   background: var(--bg3);
-  border-radius: 2px;
-  margin: 0 1.5rem;
-  overflow: hidden;
+  order: 2;
 }
 
 #progressBar {
   height: 100%;
-  background: var(--cyan);
-  border-radius: 2px;
+  background: linear-gradient(90deg, var(--cyan), #6366f1);
+  border-radius: 0;
   transition: width 0.4s ease;
   width: 0%;
 }
 
-#stepLabel {
+/* Nav tray */
+#navTray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.25rem;
+  background: rgba(10, 14, 23, 0.92);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(0, 229, 204, 0.08);
+  order: 1;
+}
+
+#navTray .dock-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#navTray .dock-logo {
+  font-weight: 800;
   font-size: 0.8rem;
+  letter-spacing: -0.02em;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+#navTray .dock-step {
+  font-size: 0.75rem;
   color: var(--text-dim);
   font-weight: 500;
-  min-width: 3rem;
-  text-align: right;
 }
 
-/* Navigation — now inside bottom bar */
-#navControls {
-  display: none;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 2rem 0.75rem;
-}
-
-#navControls.visible {
+/* Step dots */
+.step-dots {
   display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.step-dots .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bg3);
+  border: 1px solid rgba(0, 229, 204, 0.15);
+  transition: all 0.3s ease;
+}
+
+.step-dots .dot.completed {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.step-dots .dot.current {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 0 8px rgba(0, 229, 204, 0.5);
+  transform: scale(1.25);
+}
+
+#navTray .dock-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .nav-btn {
-  padding: 0.7rem 1.5rem;
-  border: 1px solid rgba(0, 229, 204, 0.3);
+  padding: 0.5rem 1.1rem;
+  border: 1px solid rgba(0, 229, 204, 0.25);
   background: var(--bg2);
   color: var(--text);
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .nav-btn:hover:not(:disabled) {
@@ -137,8 +165,19 @@ body {
 }
 
 .nav-btn:disabled {
-  opacity: 0.3;
+  opacity: 0.25;
   cursor: not-allowed;
+}
+
+.nav-btn.primary {
+  background: var(--cyan);
+  color: var(--bg);
+  border-color: var(--cyan);
+}
+
+.nav-btn.primary:hover:not(:disabled) {
+  background: var(--cyan-dim);
+  border-color: var(--cyan-dim);
 }
 
 /* Hero */
@@ -407,40 +446,56 @@ body {
 /* Keyboard hint */
 .kb-hint {
   position: fixed;
-  bottom: 7.5rem;
+  bottom: 3.75rem;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--text-dim);
-  opacity: 0.5;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.kb-hint.visible {
+  opacity: 0.4;
 }
 
 @media (max-width: 600px) {
-  .step { padding: 1.25rem 1.25rem 7rem; }
+  .step { padding: 1.25rem 1.25rem 6rem; }
   .widget-area { padding: 1.25rem; }
   .insight-grid { grid-template-columns: 1fr; }
-  #indicatorBar { padding: 0.5rem 1rem; }
-  #navControls { padding: 0.4rem 1rem 0.6rem; }
+  #navTray { padding: 0.5rem 0.75rem; }
+  #navTray .dock-logo { display: none; }
   .counter-display { font-size: 3.5rem; }
+  .nav-btn { padding: 0.45rem 0.85rem; font-size: 0.75rem; }
 }
 </style>
 </head>
 <body>
 
-<!-- Bottom bar: indicator + navigation -->
-<div id="indicator">
-  <div id="navControls">
-    <button class="nav-btn" id="btnBack" onclick="prevStep()" aria-label="Previous step">← Back</button>
-    <button class="nav-btn" id="btnNext" onclick="nextStep()" aria-label="Next step">Next →</button>
+<!-- Bottom dock: nav + progress -->
+<div id="bottomDock">
+  <div id="navTray">
+    <div class="dock-left">
+      <div class="dock-logo">⬡ refinecanary</div>
+      <div class="step-dots" id="stepDots">
+        <div class="dot" data-dot="0"></div>
+        <div class="dot" data-dot="1"></div>
+        <div class="dot" data-dot="2"></div>
+        <div class="dot" data-dot="3"></div>
+        <div class="dot" data-dot="4"></div>
+      </div>
+      <div class="dock-step" id="stepLabel">Step 1 of 4</div>
+    </div>
+    <div class="dock-right">
+      <button class="nav-btn" id="btnBack" onclick="prevStep()" aria-label="Previous step">←</button>
+      <button class="nav-btn primary" id="btnNext" onclick="nextStep()" aria-label="Next step">Next →</button>
+    </div>
   </div>
-  <div id="indicatorBar">
-    <div class="logo">⬡ refinecanary</div>
-    <div id="progressContainer"><div id="progressBar"></div></div>
-    <div id="stepLabel">1 / 4</div>
-  </div>
+  <div id="progressTrack"><div id="progressBar"></div></div>
 </div>
 
-<div class="kb-hint" id="kbHint">Use ← → arrow keys to navigate</div>
+<div class="kb-hint" id="kbHint">← → arrow keys to navigate</div>
 
 <!-- STEP 0: Hero -->
 <section class="step active" id="step0" aria-live="polite">
@@ -592,8 +647,7 @@ function prevStep() {
 }
 
 function updateIndicator() {
-  const indicator = document.getElementById('indicator');
-  const navControls = document.getElementById('navControls');
+  const dock = document.getElementById('bottomDock');
   const kbHint = document.getElementById('kbHint');
   const progressBar = document.getElementById('progressBar');
   const stepLabel = document.getElementById('stepLabel');
@@ -601,28 +655,43 @@ function updateIndicator() {
   const btnNext = document.getElementById('btnNext');
 
   if (currentStep === 0) {
-    if (indicator) indicator.classList.remove('visible');
-    if (navControls) navControls.classList.remove('visible');
-    if (kbHint) kbHint.style.display = 'none';
+    if (dock) dock.classList.remove('visible');
+    if (kbHint) kbHint.classList.remove('visible');
   } else {
-    if (indicator) indicator.classList.add('visible');
-    if (navControls) navControls.classList.add('visible');
-    if (kbHint) kbHint.style.display = 'block';
+    if (dock) dock.classList.add('visible');
+    if (kbHint) kbHint.classList.add('visible');
   }
 
+  // Update progress bar
   if (progressBar) {
     const progress = (currentStep / (totalSteps - 1)) * 100;
     progressBar.style.width = progress + '%';
   }
 
+  // Update step label
   if (stepLabel) {
-    stepLabel.textContent = currentStep + ' / ' + (totalSteps - 1);
+    stepLabel.textContent = 'Step ' + currentStep + ' of ' + (totalSteps - 1);
   }
 
+  // Update dots
+  document.querySelectorAll('#stepDots .dot').forEach((dot, i) => {
+    dot.classList.remove('current', 'completed');
+    if (i === currentStep) {
+      dot.classList.add('current');
+    } else if (i < currentStep) {
+      dot.classList.add('completed');
+    }
+  });
+
+  // Update nav buttons
   if (btnBack) btnBack.disabled = currentStep <= 0;
   if (btnNext) {
     btnNext.disabled = currentStep >= totalSteps - 1;
-    btnNext.textContent = currentStep >= totalSteps - 2 ? 'Finish →' : 'Next →';
+    if (currentStep >= totalSteps - 2) {
+      btnNext.textContent = 'Finish →';
+    } else {
+      btnNext.textContent = 'Next →';
+    }
   }
 }
 
@@ -743,6 +812,7 @@ function handleBooking(e) {
 
 // Keyboard nav
 document.addEventListener('keydown', function(e) {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextStep(); }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevStep(); }
 });
