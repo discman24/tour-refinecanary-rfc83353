@@ -1,3 +1,4 @@
+<!-- Fix: Move progress indicator from fixed top position to fixed bottom position, and move nav controls above it -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +33,7 @@ body {
 .step {
   display: none;
   min-height: 100vh;
-  padding: 2rem;
+  padding: 2rem 2rem 7rem;
   opacity: 0;
   transition: opacity 0.4s ease;
   align-items: center;
@@ -45,24 +46,29 @@ body {
   opacity: 1;
 }
 
-/* Step indicator */
+/* Step indicator — now at bottom */
 #indicator {
   position: fixed;
-  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   z-index: 100;
   display: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 2rem;
-  background: rgba(10, 14, 23, 0.92);
+  flex-direction: column;
+  background: rgba(10, 14, 23, 0.95);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(0, 229, 204, 0.1);
+  border-top: 1px solid rgba(0, 229, 204, 0.1);
 }
 
 #indicator.visible {
   display: flex;
+}
+
+#indicatorBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 2rem;
 }
 
 #indicator .logo {
@@ -98,16 +104,13 @@ body {
   text-align: right;
 }
 
-/* Navigation */
+/* Navigation — now inside bottom bar */
 #navControls {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;
   display: none;
   gap: 0.75rem;
   align-items: center;
+  justify-content: center;
+  padding: 0.5rem 2rem 0.75rem;
 }
 
 #navControls.visible {
@@ -212,7 +215,7 @@ body {
   max-width: 600px;
   width: 100%;
   text-align: center;
-  margin-top: 3rem;
+  margin-top: 1rem;
 }
 
 .step-badge {
@@ -404,7 +407,7 @@ body {
 /* Keyboard hint */
 .kb-hint {
   position: fixed;
-  bottom: 5rem;
+  bottom: 7.5rem;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.7rem;
@@ -413,28 +416,28 @@ body {
 }
 
 @media (max-width: 600px) {
-  .step { padding: 1.25rem; }
+  .step { padding: 1.25rem 1.25rem 7rem; }
   .widget-area { padding: 1.25rem; }
   .insight-grid { grid-template-columns: 1fr; }
-  #indicator { padding: 0.75rem 1rem; }
-  #navControls { bottom: 1.25rem; }
+  #indicatorBar { padding: 0.5rem 1rem; }
+  #navControls { padding: 0.4rem 1rem 0.6rem; }
   .counter-display { font-size: 3.5rem; }
 }
 </style>
 </head>
 <body>
 
-<!-- Step Indicator -->
+<!-- Bottom bar: indicator + navigation -->
 <div id="indicator">
-  <div class="logo">⬡ refinecanary</div>
-  <div id="progressContainer"><div id="progressBar"></div></div>
-  <div id="stepLabel">1 / 4</div>
-</div>
-
-<!-- Navigation -->
-<div id="navControls">
-  <button class="nav-btn" id="btnBack" onclick="prevStep()" aria-label="Previous step">← Back</button>
-  <button class="nav-btn" id="btnNext" onclick="nextStep()" aria-label="Next step">Next →</button>
+  <div id="navControls">
+    <button class="nav-btn" id="btnBack" onclick="prevStep()" aria-label="Previous step">← Back</button>
+    <button class="nav-btn" id="btnNext" onclick="nextStep()" aria-label="Next step">Next →</button>
+  </div>
+  <div id="indicatorBar">
+    <div class="logo">⬡ refinecanary</div>
+    <div id="progressContainer"><div id="progressBar"></div></div>
+    <div id="stepLabel">1 / 4</div>
+  </div>
 </div>
 
 <div class="kb-hint" id="kbHint">Use ← → arrow keys to navigate</div>
@@ -443,7 +446,7 @@ body {
 <section class="step active" id="step0" aria-live="polite">
   <div class="hero-content">
     <div class="hero-badge">Product Tour · 2 min</div>
-    <h1><span class="accent">HELLO</span> REFINE TEST</h1>
+    <h1>Ship with <span class="accent">confidence.</span><br>Iterate with clarity.</h1>
     <p>RefineCanary is the tiny, powerful iterate-and-test loop that helps you validate product changes before they reach everyone. See how it works in 3 quick steps.</p>
     <button class="cta-primary" onclick="nextStep()">
       Start tour <span class="arrow">→</span>
